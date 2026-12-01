@@ -1,0 +1,8 @@
+[package]
+name = "printing"
+version.workspace = true
+edition.workspace = true
+description = "Framework-free page geometry and PDF writing shared by zedko apps"
+
+[lints]
+workspace = true

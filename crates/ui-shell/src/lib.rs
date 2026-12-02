@@ -18,6 +18,7 @@ pub mod regions;
 
 use std::error::Error;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use ui_kit::theme::Theme;
 use ui_kit::tokens::{Palette, Rgb};
@@ -25,6 +26,12 @@ use ui_kit::tokens::{Palette, Rgb};
 /// Re-exported so apps never declare their own egui dependency and can never
 /// drift onto a second, incompatible egui version.
 pub use egui;
+
+/// Decode PNG bytes into the [`egui::IconData`] the window-icon APIs take.
+///
+/// The product owns the artwork and passes the bytes in; the shared crate never
+/// embeds a product's brand.
+pub use eframe::icon_data::from_png_bytes as icon_from_png_bytes;
 
 /// The rendering backend each platform gets.
 ///
@@ -41,7 +48,16 @@ const RENDERER: eframe::Renderer = eframe::Renderer::Glow;
 
 /// Window options both entry points share, so the backend is decided here once
 /// instead of being repeated (and eventually diverging) in each runner.
-fn native_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
+fn native_options(
+    viewport: egui::ViewportBuilder,
+    icon: Option<Arc<egui::IconData>>,
+) -> eframe::NativeOptions {
+    // The icon is a viewport attribute: winit reads it when the window is
+    // created, so it must be here rather than sent as a command on first frame.
+    let viewport = match icon {
+        Some(icon) => viewport.with_icon(icon),
+        None => viewport,
+    };
     eframe::NativeOptions {
         viewport,
         renderer: RENDERER,
@@ -197,6 +213,7 @@ impl<S: 'static> Shell<S> {
             egui::ViewportBuilder::default()
                 .with_inner_size([1180.0, 760.0])
                 .with_min_inner_size([880.0, 560.0]),
+            None,
         );
 
         let title = app.shell.title.clone();

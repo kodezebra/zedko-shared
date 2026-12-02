@@ -24,6 +24,8 @@
 //! workspace. A region is shared chrome, and shared chrome that grows product
 //! vocabulary stops being shared.
 
+use std::sync::Arc;
+
 use ui_kit::icons::Icon;
 use ui_kit::theme::Theme;
 use ui_kit::tokens::{RADII, SPACING, TYPE};
@@ -532,10 +534,21 @@ fn palette_row<S>(ui: &mut egui::Ui, command: &Command<S>, selected: bool) -> bo
 // Entry point
 // ---------------------------------------------------------------------------
 
-/// Window geometry for [`run_app`].
+/// Window geometry and branding for [`run_app`].
 pub struct Window {
     pub inner: [f32; 2],
     pub min: [f32; 2],
+    /// Icon in the title bar, taskbar and alt-tab list. Supplied by the product;
+    /// `None` keeps the renderer's default.
+    pub icon: Option<Arc<egui::IconData>>,
+}
+
+impl Window {
+    /// Set the window icon from decoded PNG bytes.
+    pub fn with_icon(mut self, icon: impl Into<Arc<egui::IconData>>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
 }
 
 impl Default for Window {
@@ -545,6 +558,7 @@ impl Default for Window {
         Self {
             inner: [1240.0, 720.0],
             min: [960.0, 600.0],
+            icon: None,
         }
     }
 }
@@ -583,6 +597,7 @@ where
         egui::ViewportBuilder::default()
             .with_inner_size(window.inner)
             .with_min_inner_size(window.min),
+        window.icon,
     );
 
     let app = LooseApp { state, draw };
